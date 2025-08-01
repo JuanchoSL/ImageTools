@@ -25,9 +25,7 @@ class Polygon implements ApplicableInterface, ColoreableInterface
     public function apply(InvokableInterface $image): GdImage
     {
         $imager = $image();
-        //$color = $this->getColor();
-        //$color = $color($image);
-        $color = $this->applyColor($image());
+        $color = $this->applyColor($imager);
         $coordinates = [];
         foreach ($this->coordinates as $coordinate) {
             $coordinates[] = $coordinate->getX();

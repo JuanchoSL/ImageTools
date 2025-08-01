@@ -14,4 +14,12 @@ class StringImage extends AbstractImage
     {
         return false;
     }
+     public function getExtension(): string
+    {
+        return 'img';
+    }
+    public function getMimetype(): string
+    {
+        return image_type_to_mime_type(IMAGETYPE_UNKNOWN);
+    }
 }

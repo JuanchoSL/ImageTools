@@ -9,10 +9,12 @@ use JuanchoSL\ImageTools\Contracts\InvokableInterface;
 use JuanchoSL\ImageTools\Contracts\ReadableInterface;
 use JuanchoSL\ImageTools\Dtos\Color;
 use JuanchoSL\ImageTools\Dtos\Coordinates;
-use JuanchoSL\ImageTools\Elements\Line;
+use JuanchoSL\ImageTools\Dtos\EmptyImage;
+use JuanchoSL\ImageTools\Elements\Figures\Line;
 use JuanchoSL\ImageTools\Dtos\Size;
 use JuanchoSL\ImageTools\Traits\PositionerTrait;
 use JuanchoSL\ImageTools\ValueObjects\ColorLevel;
+use JuanchoSL\ImageTools\ValueObjects\TransparencyLevel;
 
 abstract class AbstractImage implements EditableInterface, ReadableInterface, InvokableInterface
 {
@@ -169,6 +171,7 @@ abstract class AbstractImage implements EditableInterface, ReadableInterface, In
             $estampa->getHeight(),
         );
     }
+    /**/
     public function crop(Size $size, ?int $x = null, ?int $y = null)
     {
         $this->modified = imagecrop($this->modified, [
@@ -179,16 +182,17 @@ abstract class AbstractImage implements EditableInterface, ReadableInterface, In
         ]);
         //$this->modified = imagecropauto($this->modified, IMG_CROP_TRANSPARENT);
     }
+    //*/
     public function cropauto()
     {
         $this->modified = imagecropauto($this->modified, IMG_CROP_TRANSPARENT);
     }
-
+/*
     public function resize(?int $width = null, ?int $height = null)
     {
         if ($width > $this->getWidth()) {
             $height ??= -1;
-            $modified = imagescale($this->modified, $width, $height);
+            $modified = imagescale($this->modified, $width, $height, IMG_BICUBIC);
         } else {
             if (!empty($width) && $width < $this->getWidth()) {
                 //return $this->modified = imagescale($this->modified, $width);//mala calidada
@@ -199,6 +203,14 @@ abstract class AbstractImage implements EditableInterface, ReadableInterface, In
             $width = intval($width);
             $height = intval($height);
             $modified = imagecreatetruecolor($width, $height);
+            $transparencyIndex = imagecolortransparent($this->modified);
+            //            echo "<pre>".print_r($transparencyIndex, true);exit;
+            if ($transparencyIndex >= 0) {
+                $transparencyColor = imagecolorsforindex($this->modified, $transparencyIndex);
+                $transparencyIndex = imagecolorallocate($modified, $transparencyColor['red'], $transparencyColor['green'], $transparencyColor['blue']);
+                imagefill($modified, 0, 0, $transparencyIndex);
+                imagecolortransparent($modified, $transparencyIndex);
+            }
             //imagecopyresized($modified, $this->modified, 0, 0, 0, 0, $width, $height, $this->getWidth(), $this->getHeight());
             imagecopyresampled($modified, $this->modified, 0, 0, 0, 0, $width, $height, $this->getWidth(), $this->getHeight());//mejor calidad
         }
@@ -209,7 +221,7 @@ abstract class AbstractImage implements EditableInterface, ReadableInterface, In
     {
         imagecopymergegray($this->modified, $this->modified, 0, 0, 0, 0, $this->getWidth(), $this->getHeight(), 0);
     }
-
+*/
     public function noise($cantidad = 5, $rango = 'y')
     {
         $x = $this->getWidth();
@@ -240,7 +252,7 @@ abstract class AbstractImage implements EditableInterface, ReadableInterface, In
             $this->add($add);
         }
     }
-
+/*
     public function invert()
     {
         imageflip($this->modified, IMG_FLIP_VERTICAL);
@@ -249,17 +261,64 @@ abstract class AbstractImage implements EditableInterface, ReadableInterface, In
     {
         imageflip($this->modified, IMG_FLIP_HORIZONTAL);
     }
-
-    public function rotate(float $angle, Color $background_color)
+*/
+    public function rotate(float $angle, ?Color $background_color = null)
     {
-        $background_color = imagecolorallocatealpha(
-            $this->modified,
-            intval((string) $background_color->getRed()),
-            intval((string) $background_color->getGreen()),
-            intval((string) $background_color->getBlue()),
-            intval((string) $background_color->getAlpha())
-        );
+        if (empty($background_color)) {
+            $background_color = imagecolortransparent($this->modified);
+            if ($background_color < 0) {
+                $background_color = imagecolorallocatealpha($this->modified, 0, 0, 0, 0);
+            }
+        } else {
+            $background_color = imagecolorallocatealpha(
+                $this->modified,
+                intval((string) $background_color->getRed()),
+                intval((string) $background_color->getGreen()),
+                intval((string) $background_color->getBlue()),
+                intval((string) $background_color->getAlpha())
+            );
+        }
         $this->modified = imagerotate($this->modified, $angle, $background_color);
+    }
+
+    public function removeColor(Color $color, int $tolerance = 15)
+    {
+        $new = (new Color)->setRed($color->getRed())->setGreen($color->getGreen())->setBlue($color->getBlue())->setAlpha((new TransparencyLevel(0)));
+        $this->changeColor($new, $color, $tolerance);
+    }
+    public function changeColor(Color $color, Color $new,int $tolerance = 15)
+    {
+        //$new =$color;
+        //$modified = new EmptyImage($this->getWidth(), $this->getHeight());
+        $modified = new EmptyImage();
+        $modified->setSize((new Size)->setWidth($this->getWidth())->setHeight($this->getHeight()));
+        $modified->setBgColor($new);
+        $image = $modified();
+        $trans = imagecolorallocatealpha($image, (int) (string) $new->getRed(), (int) (string) $new->getRed(), (int) (string) $new->getBlue(), (int) (string) $new->getAlpha());
+        for ($x = 0; $x < $this->getWidth(); $x++) {
+            for ($y = 0; $y < $this->getHeight(); $y++) {
+                $rgb = imagecolorat($this->modified, $x, $y);
+                $r = ($rgb >> 16) & 0xFF;
+                $g = ($rgb >> 8) & 0xFF;
+                $b = $rgb & 0xFF;
+                // Si el píxel es "casi blanco" (puedes ajustar la tolerancia)
+                if (
+                    $r > (int) (string) $color->getRed() - $tolerance &&
+                    $r < (int) (string) $color->getRed() + $tolerance &&
+                    $g > (int) (string) $color->getGreen() - $tolerance &&
+                    $g < (int) (string) $color->getGreen() + $tolerance &&
+                    $b > (int) (string) $color->getBlue() - $tolerance &&
+                    $b < (int) (string) $color->getBlue() + $tolerance
+                ) {
+                    imagesetpixel($image, $x, $y, $trans);
+                } else {
+                    $ncolor = imagecolorallocatealpha($image, $r, $g, $b, 0);
+                    imagesetpixel($image, $x, $y, $ncolor);
+                }
+            }
+        }
+        $this->modified = $image;
+        //imagedestroy($image);
     }
 
     public function __destruct()

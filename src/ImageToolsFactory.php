@@ -4,13 +4,17 @@ namespace JuanchoSL\ImageTools;
 
 use JuanchoSL\ImageTools\Formats\AvifImage;
 use JuanchoSL\ImageTools\Formats\BmpImage;
+use JuanchoSL\ImageTools\Formats\Gd2Image;
+use JuanchoSL\ImageTools\Formats\GdImage;
 use JuanchoSL\ImageTools\Formats\GifImage;
 use JuanchoSL\ImageTools\Formats\JpegImage;
 use JuanchoSL\ImageTools\Formats\PngImage;
 use JuanchoSL\ImageTools\Formats\StringImage;
+use JuanchoSL\ImageTools\Formats\TgaImage;
 use JuanchoSL\ImageTools\Formats\WbmpImage;
 use JuanchoSL\ImageTools\Formats\WebpImage;
 use JuanchoSL\ImageTools\Formats\XbmImage;
+use JuanchoSL\ImageTools\Formats\XpmImage;
 
 class ImageToolsFactory
 {
@@ -44,7 +48,21 @@ class ImageToolsFactory
                 $model = WebpImage::class;
                 break;
             case 'image/xbm':
+            case 'image/x-xbitmap':
                 $model = XbmImage::class;
+                break;
+            case 'image/xpm':
+                $model = XpmImage::class;
+                break;
+            case 'image/gd':
+                $model = GdImage::class;
+                break;
+            case 'image/gd2':
+                $model = Gd2Image::class;
+                break;
+            case 'image/x-tga':
+            case 'image/tga':
+                $model = TgaImage::class;
                 break;
             default:
                 $model = StringImage::class;
@@ -80,19 +98,44 @@ class ImageToolsFactory
             case 'xbm':
                 $model = XbmImage::class;
                 break;
+            case 'xpm':
+                $model = XpmImage::class;
+                break;
+            case 'gd':
+                $model = GdImage::class;
+                break;
+            case 'gd2':
+                $model = Gd2Image::class;
+                break;
+            case 'tga':
+                $model = TgaImage::class;
+                break;
             default:
                 $model = StringImage::class;
                 break;
         }
         return $model;
     }
+
+    public static function parse(string $data, string $mimetype)
+    {
+        if (in_array($mimetype, [image_type_to_mime_type(IMAGETYPE_XBM), 'image/x-xbitmap'])) {
+            $filepath = tempnam(sys_get_temp_dir(), 'img');
+            file_put_contents($filepath, $data);
+            return XbmImage::read($filepath);
+        } else {
+            return StringImage::read($data);
+        }
+        return static::open($filepath, $mimetype);
+    }
+
     public static function open(string $filepath, string $mimetype = '')
     {
         /*
               $imagetype = exif_imagetype($filepath);
               $mimetype = image_type_to_mime_type($imagetype);
       */
-        $mimetype = mime_content_type($filepath);
+        $mimetype = empty($mimetype) ? mime_content_type($filepath) : $mimetype;
 
         switch ($mimetype) {
             case 'image/avif':
@@ -117,7 +160,21 @@ class ImageToolsFactory
                 $model = WebpImage::class;
                 break;
             case 'image/xbm':
+            case 'image/x-xbitmap':
                 $model = XbmImage::class;
+                break;
+            case 'image/xpm':
+                $model = XpmImage::class;
+                break;
+            case 'image/gd':
+                $model = GdImage::class;
+                break;
+            case 'image/gd2':
+                $model = Gd2Image::class;
+                break;
+            case 'image/x-tga':
+            case 'image/tga':
+                $model = TgaImage::class;
                 break;
         }
         return $resource = $model::read($filepath);

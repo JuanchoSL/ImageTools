@@ -2,15 +2,15 @@
 
 namespace JuanchoSL\ImageTools\Dtos;
 
-use JuanchoSL\ImageTools\Dtos\Color;
+use JuanchoSL\ImageTools\Contracts\ColorInterface;
 
 class WaterMark extends EmptyImage
 {
     protected string $text = '';
     //protected string $font = __DIR__ . DIRECTORY_SEPARATOR.'..' . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'ididthis.ttf';
     protected float $angle = 0;
-    protected Color $text_color;
-    public function setColor(Color $color): static
+    protected ColorInterface $text_color;
+    public function setColor(ColorInterface $color): static
     {
         $this->text_color = $color;
         return $this;

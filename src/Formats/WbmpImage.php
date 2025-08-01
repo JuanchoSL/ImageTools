@@ -25,6 +25,6 @@ class WbmpImage extends AbstractImage implements WriteableInterface
     }
     public function getMimetype(): string
     {
-        return image_type_to_mime_type(IMAGETYPE_WBMP);
+        return 'image/vnd.wap.wbmp';//image_type_to_mime_type(IMAGETYPE_WBMP);
     }
 }

@@ -4,6 +4,7 @@ namespace JuanchoSL\ImageTools\Traits;
 
 use GdImage;
 use JuanchoSL\ImageTools\Contracts\ColorInterface;
+use JuanchoSL\ImageTools\Dtos\Color;
 
 trait ColoreableTrait
 {
@@ -18,7 +19,16 @@ trait ColoreableTrait
 
     public function getColor(): ColorInterface
     {
-        return $this->text_color;
+        return $this->text_color ?? Color::createFromHexadecimal('#000000');
+    }
+
+    protected function getTransparent(GdImage $image)
+    {
+        $background_color = imagecolortransparent($image);
+        if ($background_color < 0) {
+            $background_color = $this->applyColor($image);
+        }
+        return $background_color;
     }
 
     protected function applyColor(GdImage $imager)

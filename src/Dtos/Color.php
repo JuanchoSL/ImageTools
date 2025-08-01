@@ -3,8 +3,6 @@
 namespace JuanchoSL\ImageTools\Dtos;
 
 use JuanchoSL\ImageTools\Contracts\ColorInterface;
-use JuanchoSL\ImageTools\Contracts\ReadableInterface;
-use JuanchoSL\ImageTools\Contracts\WriteableInterface;
 use JuanchoSL\ImageTools\ValueObjects\ColorLevel;
 use JuanchoSL\ImageTools\ValueObjects\TransparencyLevel;
 
@@ -13,7 +11,7 @@ class Color implements ColorInterface
     protected ColorLevel $red;
     protected ColorLevel $green;
     protected ColorLevel $blue;
-    protected ?TransparencyLevel $alpha=null;
+    protected ?TransparencyLevel $alpha = null;
 
     public function setRed(ColorLevel $level): static
     {
@@ -51,23 +49,17 @@ class Color implements ColorInterface
     {
         return $this->alpha;// ?? new TransparencyLevel(0);
     }
-/*
-    public function __invoke(WriteableInterface&ReadableInterface $image){
-        $imager = $image();
-        if(is_null($this->alpha)){
-            return imagecolorallocate(
-                $imager,
-                intval((string) $this->getRed()),
-                intval((string) $this->getGreen()),
-                intval((string) $this->getBlue())
-            );
-        }
-        return imagecolorallocatealpha(
-            $imager,
-            intval((string) $this->getRed()),
-            intval((string) $this->getGreen()),
-            intval((string) $this->getBlue()),
-            intval((string) $this->getAlpha())
-        );
-    }*/
+
+    public static function createFromHexadecimal(string $hex_color): ColorInterface
+    {
+        $hex_color = (substr($hex_color, 0, 1) == '#') ? substr($hex_color, 1) : $hex_color;
+        $split = str_split($hex_color, 2);
+        $r = hexdec($split[0]);
+        $g = hexdec($split[1]);
+        $b = hexdec($split[2]);
+        return (new Color)
+            ->setRed(new ColorLevel($r))
+            ->setGreen(new ColorLevel($g))
+            ->setBlue(new ColorLevel($b));
+    }
 }

@@ -17,6 +17,7 @@ class Text implements ApplicableInterface, ColoreableInterface
     protected ?string $font = null;
     protected string $text = '';
     protected int $size = 5;
+    protected int $angle = 0;
     protected ?Coordinates $start = null;
 
     public function setText(string $text): static
@@ -39,6 +40,15 @@ class Text implements ApplicableInterface, ColoreableInterface
         $this->start = $start;
         return $this;
     }
+    public function setAngle(int $angle): static
+    {
+        $this->angle = $angle;
+        return $this;
+    }
+    public function getAngle(): int
+    {
+        return $this->angle;
+    }
     public function getText(): string
     {
         return $this->text;
@@ -56,9 +66,7 @@ class Text implements ApplicableInterface, ColoreableInterface
     {
         $imager = $image();
 
-        $color = $this->getColor();
-        //$new_color = $color($image);
-        $new_color = $this->applyColor($image());
+        $new_color = $this->applyColor($imager);
         $font_size = $this->getSize();
         if (is_null($this->getFont())) {
 
@@ -73,13 +81,19 @@ class Text implements ApplicableInterface, ColoreableInterface
             );
         } else {
 
-            $caja_texto = imagettfbbox($font_size, 0, $this->getFont(), $this->getText());
+            $caja_texto = imagettfbbox($font_size, $this->getAngle(), $this->getFont(), $this->getText());
+            $ancho = $caja_texto[2] - $caja_texto[0];
+            $alto = $caja_texto[3] - $caja_texto[7];
+
+            $x = ($this->start?->getX() > 0) ? $this->start?->getX() - ($ancho/2) : $this->start?->getX();
+            $y = ($this->start?->getY() >= 0) ? $this->start?->getY() + ($alto/2) : $this->start?->getY();
+
             imagettftext(
                 $imager,
                 $font_size,
-                0,
-                $this->calculateStartPosition($image->getWidth(), $caja_texto[0] + $caja_texto[2], $this->start?->getX()),
-                $this->calculateStartPosition($image->getHeight(), $caja_texto[3] + $caja_texto[7], $this->start?->getY()),
+                $this->getAngle(),
+                $this->calculateStartPosition($image->getWidth(), $ancho, intval($x)),
+                $this->calculateStartPosition($image->getHeight(), $alto, intval($y)),
                 $new_color,
                 $this->getFont(),
                 $this->getText()

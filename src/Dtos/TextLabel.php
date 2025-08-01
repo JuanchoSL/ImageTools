@@ -2,8 +2,7 @@
 
 namespace JuanchoSL\ImageTools\Dtos;
 
-use JuanchoSL\ImageTools\Dtos\Color;
-use JuanchoSL\ImageTools\Engines\GifImage;
+use JuanchoSL\ImageTools\Contracts\ColorInterface;
 
 class TextLabel extends EmptyImage
 {
@@ -11,8 +10,8 @@ class TextLabel extends EmptyImage
     protected string $text = '';
     protected float $angle = 0;
     protected int $size = 5;
-    protected Color $text_color;
-    public function setColor(Color $color): static
+    protected ColorInterface $text_color;
+    public function setColor(ColorInterface $color): static
     {
         $this->text_color = $color;
         return $this;
